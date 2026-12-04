@@ -123,7 +123,7 @@ VF_EXTRA_PHRASE_MAP = {
     "Seven Cities": "Sept-Cités",
     "Sinter": "Travertine",
     "Primly": "Pincé",
-    "Strap Mull": "Galoche",
+    "Strap Mull": "Quenotte",
     "Hunt": "Chasse",
     "Lookback": "Souvenance",
     "Drawfirst": "Brétailleuse",
@@ -134,8 +134,8 @@ VF_EXTRA_PHRASE_MAP = {
     "Nep Furrow": "Nep la Rigole",
     "Skim": "Mousseline",
     "Mulvan Dreader": "Mulvan Pétochard",
-    "Ruffle": "Froufrou",
-    "Kisswhere": "Quenotte",
+    "Ruffle": "Jabot",
+    "Kisswhere": "Galoche",
 }
 
 NON_CHAR_LINK_WORDS = {
