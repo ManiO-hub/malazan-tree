@@ -243,6 +243,11 @@ def pull_from_drive(timeout=40):
             sync_log.warning("PULL : le Sheet contient une erreur d'intégrité : %s", e)
         for w in warnings[:5]:
             sync_log.info("PULL avertissement : %s", w)
+        if os.path.exists(XLSX_PATH) and os.path.getsize(XLSX_PATH) and db_hash(load_database(tmp)) == db_hash(load_database(XLSX_PATH)):
+            os.remove(tmp)
+            sync_log.info("PULL OK (aucun changement de données — %d erreur(s), %d avertissement(s))", len(errors), len(warnings))
+            _last_pull = time.time()
+            return True
         if os.path.getsize(XLSX_PATH) and open(tmp, "rb").read() != open(XLSX_PATH, "rb").read():
             backup_xlsx("avant remplacement par le Sheet")
         os.replace(tmp, XLSX_PATH)
@@ -276,8 +281,8 @@ def background_sync_loop(interval=240):
 
 
 
-def load_database():
-    wb = openpyxl.load_workbook(XLSX_PATH)
+def load_database(path=None):
+    wb = openpyxl.load_workbook(path or XLSX_PATH)
 
     # 1. Lecture de l'onglet Factions (uniquement les vraies factions, sans maisons ni garennes)
     ws_f = wb["Factions"]
@@ -666,7 +671,8 @@ def sync_html_and_git_push(sync_drive=True):
     try:
         db = load_database()
         db_json = safe_js_json(db)
-        trans_json = safe_js_json({"vf_to_vo": VF_TO_VO, "vo_to_vf": VO_TO_VF})
+        vf_to_vo, vo_to_vf = load_translations()
+        trans_json = safe_js_json({"vf_to_vo": vf_to_vo, "vo_to_vf": vo_to_vf})
         with open(DATA_JS_PATH, "w", encoding="utf-8") as f:
             f.write(
                 "// Données générées automatiquement depuis malazan.xlsx — ne pas éditer manuellement\n"
