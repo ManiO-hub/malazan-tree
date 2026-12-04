@@ -462,6 +462,37 @@ function getSubUnitSpec(p) {
         parentLeaderId: "keneb"
       };
     }
+    // 3e Compagnie · 8e Légion (Escouades Travertine, Badan Gruk & Pincé) :
+    if (uni.includes("travertine") || (reg.includes("3e compagnie") && uni.includes("4e escouade")) || ["travertine", "pravalak-rim", "quenotte", "galoche", "miel", "souvenance", "brisant"].includes(cid)) {
+      return {
+        campKey: "empire",
+        islandId: "emp-14e-3cie-4esc",
+        name: "⛺ 4e Escouade · 3e Cie (Sgt Travertine)",
+        leaderId: "travertine",
+        parentIslandId: "emp-14e-8leg",
+        parentLeaderId: "keneb"
+      };
+    }
+    if (uni.includes("badan gruk") || uni.includes("bradan gruck") || (reg.includes("3e compagnie") && uni.includes("5e escouade")) || ["badan-gruk", "froufrou", "nep-la-rigole", "reliko", "tout-blanc", "mousseline"].includes(cid)) {
+      return {
+        campKey: "empire",
+        islandId: "emp-14e-3cie-5esc",
+        name: "⛺ 5e Escouade · 3e Cie (Sgt Badan Gruk)",
+        leaderId: "badan-gruk",
+        parentIslandId: "emp-14e-8leg",
+        parentLeaderId: "keneb"
+      };
+    }
+    if (uni.includes("10e escouade") || uni.includes("pincé") || ["pince", "chasse", "bretailleuse", "neller", "cranemort", "mulvan-petochard"].includes(cid)) {
+      return {
+        campKey: "empire",
+        islandId: "emp-14e-3cie-10esc",
+        name: "⛺ 10e Escouade · 3e Cie (Sgt Pincé)",
+        leaderId: "pince",
+        parentIslandId: "emp-14e-8leg",
+        parentLeaderId: "keneb"
+      };
+    }
     // Petits îlots d'Escouades sous le Capitaine Faradan Sort (9e Compagnie, 8e Légion) :
     if (uni.includes("4e escouade") || ["violain", "tarr", "bottle", "cuttle", "koryk", "smiles", "corabb"].includes(cid)) {
       return {
@@ -1487,7 +1518,22 @@ const VF_EXTRA_PHRASE_MAP = {
   "Grey Swords": "Épées Grises",
   "Black Coral": "Corail Noir",
   "Moon's Spawn": "Sangdelune",
-  "Seven Cities": "Sept-Cités"
+  "Seven Cities": "Sept-Cités",
+  "Sinter": "Travertine",
+  "Primly": "Pincé",
+  "Strap Mull": "Galoche",
+  "Hunt": "Chasse",
+  "Lookback": "Souvenance",
+  "Drawfirst": "Brétailleuse",
+  "Shoaly": "Brisant",
+  "Vastly Blank": "Tout Blanc",
+  "Honey": "Miel",
+  "Skulldeath": "Crânemort",
+  "Nep Furrow": "Nep la Rigole",
+  "Skim": "Mousseline",
+  "Mulvan Dreader": "Mulvan Pétochard",
+  "Ruffle": "Froufrou",
+  "Kisswhere": "Quenotte"
 };
 
 let _vfReplCache = null;
@@ -4106,6 +4152,14 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http") && !IS_
   }).catch(() => {});
 }
 
+const BLOCKED_LEGACY_IDS = new Set(["thomen-sengar", "sinter"]);
+function remapLegacyCharId(id) {
+  return id === "sinter" ? "travertine" : id;
+}
+function isBlockedLegacyRel(r) {
+  return !r || String(r.label || "").includes("mentionné dans le Wiki");
+}
+
 function mergeCustomWithInitial(initialDb) {
   const saved = localStorage.getItem("MALAZAN_CUSTOM_DATA");
   if (!saved) return initialDb;
@@ -4114,16 +4168,20 @@ function mergeCustomWithInitial(initialDb) {
     const merged = JSON.parse(JSON.stringify(initialDb));
     const existingIds = new Set(merged.personnages.map(p => p.id));
     (custom.personnages || []).forEach(cp => {
-      if (cp && cp.id && !existingIds.has(cp.id)) {
+      if (cp && cp.id && !BLOCKED_LEGACY_IDS.has(cp.id) && !existingIds.has(cp.id)) {
         merged.personnages.push(cp);
         existingIds.add(cp.id);
       }
     });
     (custom.relations || []).forEach(cr => {
-      if (cr && existingIds.has(cr.a) && existingIds.has(cr.b)) {
+      if (!cr || isBlockedLegacyRel(cr)) return;
+      const a = remapLegacyCharId(cr.a);
+      const b = remapLegacyCharId(cr.b);
+      if (a === "thomen-sengar" || b === "thomen-sengar") return;
+      if (existingIds.has(a) && existingIds.has(b)) {
         const t = (cr.type === "Commandement" || cr.type === "Hiérarchie") ? "Hiérarchie / Commandement" : cr.type;
-        const dup = merged.relations.some(mr => mr.a === cr.a && mr.b === cr.b && mr.type === t);
-        if (!dup) merged.relations.push({ a: cr.a, b: cr.b, type: t, label: cr.label });
+        const dup = merged.relations.some(mr => mr.a === a && mr.b === b && mr.type === t);
+        if (!dup) merged.relations.push({ a, b, type: t, label: cr.label });
       }
     });
     return merged;
@@ -4196,15 +4254,16 @@ function normalizeRelType(t) {
 // Applique une opération (personnage + liens) sur une copie locale de la base
 function applyOpLocally(db, op) {
   const c = op && op.character;
-  if (!c || !c.id) return;
+  if (!c || !c.id || BLOCKED_LEGACY_IDS.has(c.id)) return;
   const i = db.personnages.findIndex(p => p.id === c.id);
   if (i >= 0) db.personnages[i] = { ...db.personnages[i], ...c };
   else db.personnages.push({ ...c });
   (op.relations || []).forEach(r => {
+    if (isBlockedLegacyRel(r)) return;
     const t = normalizeRelType(r.type);
     const directed = DIRECTED_REL_TYPES.includes(t);
-    const tid = r.targetId;
-    if (!tid || tid === c.id || !db.personnages.some(p => p.id === tid)) return;
+    const tid = remapLegacyCharId(r.targetId);
+    if (!tid || tid === "thomen-sengar" || tid === c.id || !db.personnages.some(p => p.id === tid)) return;
     const dup = db.relations.some(ex => normalizeRelType(ex.type) === t &&
       ((ex.a === c.id && ex.b === tid) || (!directed && ex.b === c.id && ex.a === tid)));
     if (!dup) db.relations.push({ a: c.id, b: tid, type: t, label: r.label || t });
@@ -4239,6 +4298,8 @@ function collectLegacyOps(remote) {
   const newChars = [];
   (custom.personnages || []).forEach(cp => {
     if (!cp || !cp.id) return;
+    if (cp.id === "thomen-sengar") return;
+    if (cp.id === "sinter") { idRemap["sinter"] = "travertine"; return; }
     if (remoteIds.has(cp.id)) return;
     const matched = findExistingCharacter(cp, remote.personnages);
     if (matched) {
@@ -4253,10 +4314,10 @@ function collectLegacyOps(remote) {
   const ops = [];
   newChars.forEach(c => ops.push({ character: c, relations: [] }));
   (custom.relations || []).forEach(r => {
-    if (!r) return;
-    const a = idRemap[r.a] || r.a;
-    const b = idRemap[r.b] || r.b;
-    if (!a || !b || a === b || !allIds.has(a) || !allIds.has(b)) return;
+    if (!r || isBlockedLegacyRel(r)) return;
+    const a = idRemap[r.a] || remapLegacyCharId(r.a);
+    const b = idRemap[r.b] || remapLegacyCharId(r.b);
+    if (!a || !b || a === "thomen-sengar" || b === "thomen-sengar" || a === b || !allIds.has(a) || !allIds.has(b)) return;
     const t = normalizeRelType(r.type);
     const k = `${a}::${b}::${t}`;
     const kRev = `${b}::${a}::${t}`;

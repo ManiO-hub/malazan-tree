@@ -121,6 +121,21 @@ VF_EXTRA_PHRASE_MAP = {
     "Black Coral": "Corail Noir",
     "Moon's Spawn": "Sangdelune",
     "Seven Cities": "Sept-Cités",
+    "Sinter": "Travertine",
+    "Primly": "Pincé",
+    "Strap Mull": "Galoche",
+    "Hunt": "Chasse",
+    "Lookback": "Souvenance",
+    "Drawfirst": "Brétailleuse",
+    "Shoaly": "Brisant",
+    "Vastly Blank": "Tout Blanc",
+    "Honey": "Miel",
+    "Skulldeath": "Crânemort",
+    "Nep Furrow": "Nep la Rigole",
+    "Skim": "Mousseline",
+    "Mulvan Dreader": "Mulvan Pétochard",
+    "Ruffle": "Froufrou",
+    "Kisswhere": "Quenotte",
 }
 
 NON_CHAR_LINK_WORDS = {
